@@ -33,11 +33,11 @@ class SearchBox extends Core\ProudWidget {
     wp_enqueue_script( 'wp-proud-search', $path . 'wp-proud-search.js', [ 'proud-actions-app' ], filemtime( plugin_dir_path( __FILE__ ) . '../includes/js/wp-proud-search.js' ), true );
     wp_localize_script( 'wp-proud-search', 'proudSearchI18n', [
       /* translators: %s: search term */
-      'none'  => __( 'No results for “%s”', 'wp-proud-search' ),
-      /* translators: 1: number of results (one), 2: search term */
-      'one'   => __( '%1$s result for “%2$s”', 'wp-proud-search' ),
-      /* translators: 1: number of results, 2: search term */
-      'other' => __( '%1$s results for “%2$s”', 'wp-proud-search' ),
+      'none'  => __( 'No suggestions for “%s”', 'wp-proud-search' ),
+      /* translators: 1: number of suggestions (one), 2: search term */
+      'one'   => __( '%1$s suggestion for “%2$s”', 'wp-proud-search' ),
+      /* translators: 1: number of suggestions, 2: search term */
+      'other' => __( '%1$s suggestions for “%2$s”', 'wp-proud-search' ),
     ] );
     // wp_register_style( 'wp-proud-search', $path . '../css/wpss-search-suggest.css', [] );
   }

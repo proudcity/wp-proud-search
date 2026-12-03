@@ -109,15 +109,15 @@ var decodeEntities = (function () {
       function formatCount(count, term) {
         var template;
         if (count === 0) {
-          template = i18n.none || 'No results for “%s”';
+          template = i18n.none || 'No suggestions for “%s”';
           return template.replace('%s', function () {
             return term;
           });
         }
         template =
           count === 1
-            ? i18n.one || '%1$s result for “%2$s”'
-            : i18n.other || '%1$s results for “%2$s”';
+            ? i18n.one || '%1$s suggestion for “%2$s”'
+            : i18n.other || '%1$s suggestions for “%2$s”';
         return template
           .replace('%1$s', function () {
             return String(count);

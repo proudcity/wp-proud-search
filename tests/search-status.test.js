@@ -43,14 +43,14 @@ test('announces the count 750ms after a completed search, not before', () => {
   assert.equal(ctx.timers.filter((t) => t.delay === 750).length, 1);
 
   ctx.fire(750);
-  assert.deepEqual(ctx.status.textCalls, ['3 results for “trash”']);
+  assert.deepEqual(ctx.status.textCalls, ['3 suggestions for “trash”']);
 });
 
 test('uses none / one / other forms', () => {
   const cases = [
-    [0, 'No results for “trash”'],
-    [1, '1 result for “trash”'],
-    [5, '5 results for “trash”'],
+    [0, 'No suggestions for “trash”'],
+    [1, '1 suggestion for “trash”'],
+    [5, '5 suggestions for “trash”'],
   ];
   cases.forEach(([count, expected]) => {
     const ctx = setup({ liCount: count });
@@ -77,7 +77,7 @@ test('three quick completions announce once, for the last term', () => {
   ctx.rootScope.broadcast('search-change-complete', 'abc');
   ctx.fire(750);
 
-  assert.deepEqual(ctx.status.textCalls, ['3 results for “abc”']);
+  assert.deepEqual(ctx.status.textCalls, ['3 suggestions for “abc”']);
 });
 
 test('a late response for an old term is skipped', () => {
@@ -110,7 +110,7 @@ test('a term containing $& is inserted literally', () => {
   ctx.rootScope.broadcast('search-change-complete', 'a$&b');
   ctx.fire(750);
 
-  assert.equal(ctx.status.text(), '2 results for “a$&b”');
+  assert.equal(ctx.status.text(), '2 suggestions for “a$&b”');
 });
 
 test('does nothing without an Angular injector', () => {
