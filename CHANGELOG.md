@@ -1,3 +1,12 @@
+## 2026.12.03.0735
+
+- Search result counts are announced to screen readers (wp-proudcity#3020, WCAG 4.1.3). The search form prints an empty `sr-only` region with `role="status"`, `aria-live="polite"` and `aria-atomic="true"` (`#proud-search-status`). Focus never moves.
+- Overlay: `includes/js/wp-proud-search.js` listens to the service-center ProudSearch app's `search-change` / `search-change-complete` events on `$rootScope`. 750ms after the last completed search, if the overlay is still open and the term matches the input, it writes "N suggestions for “term”" (or "1 suggestion" / "No suggestions"). It says "suggestions" because the overlay list is capped at posts-per-page. A new search clears the region and any pending announcement, and results for an older term are dropped. Granicus meeting results aren't counted.
+- Search page: `ProudWordpressSearch::search_content()` builds "N results for “term”" from `found_posts` with `_n()` and passes it as `proud_search.global.page_status`. The JS writes it 1000ms after load. This covers the WordPress and ElasticPress search pages; Google CSE sites get no page-load announcement.
+- The overlay strings are translatable, passed with `wp_localize_script( 'wp-proud-search', 'proudSearchI18n', ... )`.
+- The `wp-proud-search.js` version is now the file's `filemtime()` instead of `false`, so browsers fetch the new file without waiting for a WordPress core update.
+- Tests: 13 new cases in `tests/search-status.test.js`; `tests/helpers/harness.js` gained additive Angular injector and `text()` / `val()` stubs. 36/36 pass with `npm test`.
+
 ## 2026.10.07.1307
 
 - Fixed the toolbar search icon not opening the keyboard on iOS Safari. Tapping the icon opened the overlay and put the cursor in the search field, but the user had to tap the field again to get the keyboard. iOS only raises the keyboard when `focus()` runs synchronously inside the user's tap. The click handler in `proud-navbar.js` fires `proudNavClick` synchronously, but `openLayer` adds `search-active` in a 50ms `setTimeout` and only then runs our callback, so `$input.focus()` landed outside the gesture. The hero search box was never affected because the user's own tap focuses the input natively. Focusing the real input synchronously is not an option: on in-content sites like san-rafael-mini-beta-ca the input is still in the hero at that point, which brings back the 2026.10.07.1016 pan bug, and on overlay sites it sits inside `.proud-overlay` at `top: 200%`.
