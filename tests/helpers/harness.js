@@ -35,6 +35,9 @@ class FakeSet {
     this.handlers = {};
     this.focusCount = 0;
     this.blurCount = 0;
+    this.textCalls = [];
+    this.liCount = 0;
+    this.value = '';
     // Element-like member so `$input[0].selectionStart = ...` doesn't throw.
     this[0] = { selectionStart: 0, selectionEnd: 0 };
   }
@@ -74,7 +77,19 @@ class FakeSet {
   }
 
   find() {
-    return new FakeSet('find', { length: 0 });
+    return new FakeSet('find', { length: this.liCount });
+  }
+
+  text(value) {
+    if (value === undefined) {
+      return this.textCalls[this.textCalls.length - 1] || '';
+    }
+    this.textCalls.push(value);
+    return this;
+  }
+
+  val() {
+    return this.value;
   }
 
   trigger() {
@@ -102,6 +117,7 @@ function load(options) {
   const pageYOffset = viewport.pageYOffset || 0;
   const offsetTop = viewport.offsetTop || 0;
   const noVisualViewport = viewport.noVisualViewport || false;
+  const withAngular = opts.withAngular || false;
 
   const sets = new Map();
   const setFor = (selector) => {
@@ -247,17 +263,36 @@ function load(options) {
     },
   };
 
+  // Fake $rootScope for the #3020 status announcements: $on registers,
+  // broadcast() fires every listener for the event.
+  const rootScopeHandlers = {};
+  const rootScope = {
+    $on(event, fn) {
+      (rootScopeHandlers[event] = rootScopeHandlers[event] || []).push(fn);
+    },
+    broadcast(event, ...args) {
+      (rootScopeHandlers[event] || []).forEach((fn) => fn({}, ...args));
+    },
+  };
+
   const sandbox = {
     jQuery: $,
     Proud,
     lodash: require('./lodash-get.js'),
-    angular: { module: () => {}, bootstrap: () => {} },
+    angular: {
+      module: () => {},
+      bootstrap: () => {},
+      element: () => ({
+        injector: () => (withAngular ? { get: () => rootScope } : undefined),
+      }),
+    },
     document: documentStub,
     window: {
       location: { protocol: 'https:', hostname: 'example.test', pathname: '/' },
       pageYOffset: pageYOffset,
       scrollTo: (...args) => scrollToCalls.push(args),
       visualViewport: noVisualViewport ? undefined : visualViewport,
+      proudSearchI18n: opts.i18n,
     },
     setTimeout: fakeSetTimeout,
     clearTimeout: fakeClearTimeout,
@@ -283,6 +318,7 @@ function load(options) {
     timers,
     runTimers,
     searchTrigger,
+    rootScope,
   };
 }
 

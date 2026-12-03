@@ -97,6 +97,89 @@ var decodeEntities = (function () {
         angular.bootstrap($searchForm, ['proudSearchParent']);
       }
 
+      // #3020: announce the result count to screen readers (WCAG 4.1.3).
+      var ANNOUNCE_DELAY = 750; // after the last suggestion update
+      var PAGE_ANNOUNCE_DELAY = 1000; // lets the page title finish reading
+      var $searchStatus = $('#proud-search-status');
+      var i18n = window.proudSearchI18n || {};
+      var announceTimer = null;
+
+      // Function replacements so a term containing `$&` or `$1` is inserted
+      // literally.
+      function formatCount(count, term) {
+        var template;
+        if (count === 0) {
+          template = i18n.none || 'No results for “%s”';
+          return template.replace('%s', function () {
+            return term;
+          });
+        }
+        template =
+          count === 1
+            ? i18n.one || '%1$s result for “%2$s”'
+            : i18n.other || '%1$s results for “%2$s”';
+        return template
+          .replace('%1$s', function () {
+            return String(count);
+          })
+          .replace('%2$s', function () {
+            return term;
+          });
+      }
+
+      $searchForm.once('proud-search-status', function () {
+        var injector = $searchForm.length
+          ? angular.element($searchForm[0]).injector()
+          : null;
+        if (!injector || !$searchStatus.length) {
+          return;
+        }
+        var $rootScope = injector.get('$rootScope');
+
+        // A new query makes the old count stale. Emptying the region also
+        // lets a repeat of the same message announce again.
+        $rootScope.$on('search-change', function () {
+          clearTimeout(announceTimer);
+          $searchStatus.text('');
+        });
+
+        // The controller broadcasts this before it assigns $scope.results,
+        // so wait for the digest and count what is rendered.
+        $rootScope.$on('search-change-complete', function (event, term) {
+          clearTimeout(announceTimer);
+          announceTimer = setTimeout(function () {
+            if (
+              !$body.hasClass('search-active') &&
+              !$body.hasClass('search-active-lite')
+            ) {
+              return;
+            }
+            var current = String($('#proud-search-input').val() || '').trim();
+            if (term !== current) {
+              return; // older response that finished late
+            }
+            var count = $searchForm.find(
+              'search-results .search-autosuggest > li'
+            ).length;
+            $searchStatus.text(formatCount(count, term));
+          }, ANNOUNCE_DELAY);
+        });
+      });
+
+      // Search page: announce the count rendered by PHP.
+      if (
+        searchPage &&
+        settings.proud_search &&
+        settings.proud_search.global &&
+        settings.proud_search.global.page_status
+      ) {
+        $body.once('proud-search-status-page', function () {
+          announceTimer = setTimeout(function () {
+            $searchStatus.text(settings.proud_search.global.page_status);
+          }, PAGE_ANNOUNCE_DELAY);
+        });
+      }
+
       /**
        * Once we're selected, make sure we close once focus is lost
        * @param {*} e
