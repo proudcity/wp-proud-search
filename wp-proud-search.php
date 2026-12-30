@@ -3,7 +3,7 @@
 Plugin Name:        Proud Search
 Plugin URI:         http://getproudcity.com
 Description:        ProudCity distribution
-Version:            2026.12.03.0735
+Version:            2026.12.30.1430
 Author:             ProudCity
 Author URI:         http://getproudcity.com
 

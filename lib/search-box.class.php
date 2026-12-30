@@ -7,6 +7,20 @@ use Proud\Core;
 
 class SearchBox extends Core\ProudWidget {
 
+  /**
+   * Make a value safe for an attribute inside the AngularJS root.
+   *
+   * AngularJS 1.6 evaluates {{ }} in attribute values, including ones the
+   * browser decodes from entities (&#123;&#123;), so esc_attr() is not enough.
+   * Order matters: decode entities, strip every brace, then encode with
+   * double_encode on so what is left can't reform an entity or a marker.
+   */
+  public static function attr_safe( $value ) {
+    $value = html_entity_decode( (string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+    $value = str_replace( [ '{', '}' ], '', $value );
+    return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8', true );
+  }
+
   function __construct() {
     parent::__construct(
       'proud_search_box', // Base ID
@@ -60,8 +74,10 @@ class SearchBox extends Core\ProudWidget {
     $url = get_permalink( $get_page_info->ID );
     // Filter the search page url. Used for multi-language search forms.
     $url = apply_filters( 'proud_filter_search_page_url', $url, $get_page_info->ID );
-    // Get active search
-    $query = empty($_GET[$proudsearch::_SEARCH_PARAM]) ? '' : esc_attr( stripcslashes( $_GET[$proudsearch::_SEARCH_PARAM] ) );
+    // Get active search. Not a string (e.g. ?term[]=x) is treated as empty.
+    $term  = isset( $_GET[$proudsearch::_SEARCH_PARAM] ) && is_string( $_GET[$proudsearch::_SEARCH_PARAM] ) ? stripcslashes( $_GET[$proudsearch::_SEARCH_PARAM] ) : '';
+    $query = self::attr_safe( $term );
+    $placeholder = self::attr_safe( isset( $instance['placeholder'] ) && is_string( $instance['placeholder'] ) ? $instance['placeholder'] : '' );
 
     ?>
     <form method="post" class="form-inline get-started search-form align-left" id="wrapper-search" style="margin-top:30px" action="" autocomplete="off">
@@ -71,9 +87,9 @@ class SearchBox extends Core\ProudWidget {
         <input 
           id="proud-search-input" class="form-control input-lg" type="text"
           ng-model="term" ng-model-options='{ debounce: 250 }' ng-change='searchSubmit()'
-          placeholder="<?php print $instance['placeholder']; ?>" 
+          placeholder="<?php echo $placeholder; ?>" 
           name="<?php print 'search_' . $proudsearch::_SEARCH_PARAM; ?>" 
-          value="<?php echo esc_attr( $query ); ?>"
+          value="<?php echo $query; ?>"
           autocomplete="off"
         >
         <span class="input-group-btn">

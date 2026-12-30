@@ -1,3 +1,9 @@
+## 2026.12.30.1430
+
+- **Search box placeholder is escaped** (pc-dev-issues#586). `lib/search-box.class.php` printed `$instance['placeholder']` raw into the `<input>` attribute, so a `[widget widget_name="SearchBox" placeholder='x" onfocus="..."']` shortcode stored by an Author-level user ran script for every visitor. The placeholder and the reflected `?term=` value now go through `SearchBox::attr_safe()`: decode entities, strip every `{` and `}`, then `htmlspecialchars()` with double-encode. The search form is an AngularJS 1.6 app that evaluates `{{ }}` even inside an escaped attribute, including braces written as entities (`&#123;`), so `esc_attr()` alone is not enough. A non-string `term` is treated as empty. Stored placeholders on prod are plain text and render the same.
+
+References: https://github.com/proudcity/pc-dev-issues/issues/586
+
 ## 2026.12.03.0735
 
 - Search result counts are announced to screen readers (wp-proudcity#3020, WCAG 4.1.3). The search form prints an empty `sr-only` region with `role="status"`, `aria-live="polite"` and `aria-atomic="true"` (`#proud-search-status`). Focus never moves.
